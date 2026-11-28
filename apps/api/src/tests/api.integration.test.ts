@@ -130,5 +130,12 @@ describe('QueueDesk API integration', () => {
     expect(searchRes.status).toBe(200);
     expect(searchRes.body.meta.totalCount).toBe(1);
     expect(searchRes.body.data[0].id).toBe(createdTicketId);
+
+    const emptyPageRes = await request(app)
+      .get('/api/v1/tickets?page=999&pageSize=25&status=resolved')
+      .set('Authorization', `Bearer ${agentToken}`);
+    expect(emptyPageRes.status).toBe(200);
+    expect(emptyPageRes.body.data).toEqual([]);
+    expect(emptyPageRes.body.meta.totalCount).toBe(listRes.body.meta.totalCount);
   });
 });
