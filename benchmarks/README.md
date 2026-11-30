@@ -1,8 +1,9 @@
-# QueueDesk Performance Benchmarks
+# QueueDesk Benchmarks
 
-This directory is reserved for load-testing and query-plan verification scripts.
+Benchmarks are organized by target subsystem under `benchmarks/<subsystem>/`:
 
-- `autocannon` and `pg` are installed in the root workspace (`devDependencies`).
-- The local `queuedesk` database is seeded with `250,000` synthetic tickets (`SEED_PROFILE=large`).
-- Target read workload: `GET /api/v1/tickets?page=1&pageSize=25&status=open&priority=high&sortBy=updated_at&sortOrder=desc` at `20` concurrent connections (`p95 <= 500 ms`).
-- Target write workload: `PATCH /api/v1/tickets/:id` at `5` concurrent connections.
+- `benchmarks/ticket-retrieval/`: Load testing and PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` diagnostics specifically for `GET /api/v1/tickets` (filtering, sorting, pagination, exact counting) and `PATCH /api/v1/tickets/:id` write overhead on the `250,000`-ticket dataset.
+  - `baseline-report.md` — Historical baseline measurements and constraints.
+  - `diagnostic-explain.txt` — Baseline `EXPLAIN (ANALYZE, BUFFERS)` output.
+  - `run-explain.ts` — Script to run `EXPLAIN (ANALYZE, BUFFERS)` (`pnpm run benchmark:explain`).
+  - `ticket-load-benchmark.ts` — Created during implementation to run concurrent Autocannon read/write benchmarks (`pnpm run benchmark`).

@@ -11,6 +11,9 @@ export function requestContextMiddleware(req: Request, res: Response, next: Next
 
   const startedAt = process.hrtime.bigint();
   res.on('finish', () => {
+    if (req.path === '/metrics' || req.path === '/metrics/reset' || req.path === '/performance') {
+      return;
+    }
     const durationMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
     const routeKey = `${req.method} ${req.route?.path ? `${req.baseUrl}${req.route.path}` : req.path}`;
     metrics.record(routeKey, res.statusCode, durationMs);

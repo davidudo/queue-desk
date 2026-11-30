@@ -14,6 +14,7 @@ import { requestContextMiddleware } from './middleware/request-id.js';
 import { v1Router } from './routes/index.js';
 import { NotFoundError } from './utils/errors.js';
 import { metrics } from './utils/metrics.js';
+import { renderPerformanceDashboardHtml } from './utils/performance-dashboard.js';
 
 export function createApp() {
   const app = express();
@@ -95,6 +96,16 @@ export function createApp() {
       ...metrics.snapshot(),
       pool: getPoolStats(),
     });
+  });
+
+  app.post('/metrics/reset', (_req, res) => {
+    metrics.reset();
+    res.status(200).json({ ok: true });
+  });
+
+  // Live HTML performance dashboard for Chrome inspection
+  app.get('/performance', (_req, res) => {
+    res.status(200).type('html').send(renderPerformanceDashboardHtml());
   });
 
   // OpenAPI & Swagger UI

@@ -1,0 +1,88 @@
+
+> queuedesk@1.0.0 benchmark:explain <REPO_ROOT>
+> tsx benchmarks/run-explain.ts
+
+
+--- 1. Exact COUNT(*) for status = open ---
+Finalize Aggregate  (cost=22563.20..22563.21 rows=1 width=4) (actual time=75.957..77.471 rows=1 loops=1)
+  Buffers: shared hit=3394 read=16838
+  ->  Gather  (cost=22562.98..22563.19 rows=2 width=8) (actual time=75.809..77.464 rows=3 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=3394 read=16838
+        ->  Partial Aggregate  (cost=21562.98..21562.99 rows=1 width=8) (actual time=59.103..59.104 rows=1 loops=3)
+              Buffers: shared hit=3394 read=16838
+              ->  Parallel Seq Scan on tickets t  (cost=0.00..21534.08 rows=11559 width=0) (actual time=0.088..57.390 rows=9367 loops=3)
+                    Filter: ((status)::text = 'open'::text)
+                    Rows Removed by Filter: 73967
+                    Buffers: shared hit=3394 read=16838
+Planning:
+  Buffers: shared hit=42
+Planning Time: 0.674 ms
+Execution Time: 77.515 ms
+
+--- 2. Filtered & sorted ticket list (status + priority, ORDER BY updated_at DESC) ---
+Limit  (cost=22870.94..22873.86 rows=25 width=119) (actual time=31.345..32.495 rows=25 loops=1)
+  Buffers: shared hit=3578 read=16742
+  ->  Gather Merge  (cost=22870.94..23502.85 rows=5416 width=119) (actual time=31.344..32.493 rows=25 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=3578 read=16742
+        ->  Sort  (cost=21870.92..21877.69 rows=2708 width=119) (actual time=29.041..29.043 rows=19 loops=3)
+              Sort Key: updated_at DESC, id
+              Sort Method: top-N heapsort  Memory: 34kB
+              Buffers: shared hit=3578 read=16742
+              Worker 0:  Sort Method: top-N heapsort  Memory: 35kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 34kB
+              ->  Parallel Seq Scan on tickets t  (cost=0.00..21794.50 rows=2708 width=119) (actual time=0.074..28.650 rows=2214 loops=3)
+                    Filter: (((status)::text = 'open'::text) AND ((priority)::text = 'high'::text))
+                    Rows Removed by Filter: 81119
+                    Buffers: shared hit=3490 read=16742
+Planning:
+  Buffers: shared hit=63
+Planning Time: 0.170 ms
+Execution Time: 32.516 ms
+
+--- 3. Subject/description ILIKE search ---
+Limit  (cost=23062.01..23064.93 rows=25 width=106) (actual time=240.032..241.346 rows=25 loops=1)
+  Buffers: shared hit=3674 read=16646
+  ->  Gather Merge  (cost=23062.01..25273.94 rows=18958 width=106) (actual time=240.032..241.344 rows=25 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=3674 read=16646
+        ->  Sort  (cost=22061.99..22085.69 rows=9479 width=106) (actual time=238.186..238.187 rows=20 loops=3)
+              Sort Key: created_at DESC, id
+              Sort Method: top-N heapsort  Memory: 30kB
+              Buffers: shared hit=3674 read=16646
+              Worker 0:  Sort Method: top-N heapsort  Memory: 30kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 30kB
+              ->  Parallel Seq Scan on tickets t  (cost=0.00..21794.50 rows=9479 width=106) (actual time=0.078..237.328 rows=6942 loops=3)
+                    Filter: (((subject)::text ~~* '%checkout%'::text) OR (description ~~* '%checkout%'::text))
+                    Rows Removed by Filter: 76392
+                    Buffers: shared hit=3586 read=16646
+Planning:
+  Buffers: shared hit=8
+Planning Time: 1.788 ms
+Execution Time: 241.360 ms
+
+--- 4. Queue-filtered list (Account & Access) ---
+Limit  (cost=22839.11..22842.03 rows=25 width=114) (actual time=35.948..37.277 rows=25 loops=1)
+  Buffers: shared hit=3770 read=16550
+  ->  Gather Merge  (cost=22839.11..23207.80 rows=3160 width=114) (actual time=35.948..37.276 rows=25 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=3770 read=16550
+        ->  Sort  (cost=21839.09..21843.04 rows=1580 width=114) (actual time=34.008..34.009 rows=20 loops=3)
+              Sort Key: created_at DESC, id
+              Sort Method: top-N heapsort  Memory: 33kB
+              Buffers: shared hit=3770 read=16550
+              Worker 0:  Sort Method: top-N heapsort  Memory: 31kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 32kB
+              ->  Parallel Seq Scan on tickets t  (cost=0.00..21794.50 rows=1580 width=114) (actual time=0.067..33.779 rows=1277 loops=3)
+                    Filter: ((queue_id = '8d205a0c-cf61-4a54-a4e8-4e7ababcbc96'::uuid) AND ((status)::text = 'open'::text))
+                    Rows Removed by Filter: 82056
+                    Buffers: shared hit=3682 read=16550
+Planning:
+  Buffers: shared hit=3
+Planning Time: 0.057 ms
+Execution Time: 37.292 ms

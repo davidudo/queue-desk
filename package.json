@@ -27,8 +27,8 @@
     "db:migrate": "tsx database/scripts/migrate.ts",
     "db:seed": "tsx database/seeds/seed.ts",
     "db:reset": "tsx database/scripts/reset.ts",
-    "benchmark": "tsx benchmarks/run-autocannon.ts",
-    "benchmark:explain": "tsx benchmarks/run-explain.ts",
+    "benchmark": "tsx benchmarks/ticket-retrieval/ticket-load-benchmark.ts",
+    "benchmark:explain": "tsx benchmarks/ticket-retrieval/run-explain.ts",
     "prepare": "husky"
   },
   "devDependencies": {
